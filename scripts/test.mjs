@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 const db=new DatabaseSync(':memory:');
-for(const n of readdirSync('drizzle').sort())db.exec(readFileSync('drizzle/'+n,'utf8'));
+for(const n of readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync('drizzle/'+n,'utf8'));
 const D1={prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),run:async()=>db.prepare(sql).run(...args)}}}}};
 const app=(await import('../worker/index.js')).default;
 const origin='https://snail-mode.example';
