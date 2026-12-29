@@ -1,0 +1,12 @@
+{
+  "name": "snail-mode-challenge",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "build": "node scripts/embed.mjs",
+    "test": "npm run build && node scripts/test.mjs",
+    "dev": "npm run build && node scripts/dev.mjs"
+  }
+}
