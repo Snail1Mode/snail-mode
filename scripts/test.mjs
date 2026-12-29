@@ -22,3 +22,20 @@ assert.equal(db.prepare('SELECT n FROM tally WHERE id=1').get().n,1000000);db.pr
 const c5=(await call('/api/cm')).headers.get('set-cookie').split(';')[0];assert.deepEqual(await (await call('/api/cm','POST',c5)).json(),{total:2000000,contributed:false,day:new Date().toISOString().slice(0,10)});
 assert.equal(db.prepare('SELECT COUNT(*) AS c FROM community_steps').get().c,3);assert.equal(db.prepare('SELECT COUNT(*) AS c FROM mountain_steps').get().c,1);
 console.log('PASS: initial zero, duplicate and concurrent protection, scope and invalid input, stage 1 exact boundary, no double entry, stage 2 opens, old stage count retained, final cap. Local test only.');
+
+db.prepare('DELETE FROM community_steps').run();db.prepare('DELETE FROM mountain_steps').run();
+db.prepare('UPDATE tally SET n=0 WHERE id=1').run();db.prepare('UPDATE mountain_tally SET n=0 WHERE id=1').run();
+const ext='https://snail1mode.github.io',extID=crypto.randomUUID();
+function remote(method,origin=ext,id=extID){
+ const headers={'Origin':origin,'X-Snail-Browser':id,'Content-Type':'application/json'};
+ return app.fetch(new Request(origin==='bad'?'https://snail-mode.example/api/cm':'https://snail-mode.example/api/cm',{method,headers,...(method==='POST'?{body:'{}'}:{})}),{DB:D1});
+}
+let pre=await remote('OPTIONS');assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-origin'),ext);
+assert.equal((await remote('OPTIONS','https://untrusted.example')).status,403);
+let get=await remote('GET');assert.equal(get.headers.get('access-control-allow-origin'),ext);assert.equal(get.headers.get('set-cookie'),null);assert.equal((await get.json()).total,0);
+let post=await remote('POST');assert.equal(post.status,200);assert.equal((await post.json()).total,1);
+assert.equal((await (await remote('POST')).json()).total,1);
+assert.equal((await (await call('/api/cm')).json()).total,1);
+assert.equal((await remote('POST','https://untrusted.example')).status,403);
+assert.equal((await remote('POST',ext,'invalid')).status,400);
+console.log('PASS: exact-origin CORS, valid browser ID, same stored tally and daily dedup. No production writes.');
